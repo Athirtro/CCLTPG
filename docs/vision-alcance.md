@@ -138,3 +138,13 @@ Los criterios de aceptación del proyecto incluyen:
 - Manual técnico, de administración y de usuario entregado para cada perfil de rol
 - Código fuente entregado con documentación interna, bajo control de versiones (Git)
 - Manuales de capacitación y sesiones de entrenamiento realizadas para personal administrativo, educadores y estudiantes
+
+## 6. Estado actual (2026-12-01)
+
+- **Commit:** `587066d` (rama `main`, árbol limpio).
+- **Verificado:** `docs/estado-actual.md` snapshot (fecha, estado por área, comandos reproducibles §7).
+- **Compuertas:** C0–C9 (con 5 condiciones P0 abiertas pendientes de resolver); E0–E5 (Emisora) completadas.
+- **Despliegue:** sin producción ni tag; `infra/deploy` placeholder.
+- **Próximas acciones:** ratificar D110…D119, firmar, etiquetar ni publicar (compuerta C9); confirmar 28 operaciones E4 casos permitidos/denegados; ampliar expectativas EL-1…EL-7 en `contract.test.mjs`.
+
+*Nota:* esta sección es un resumen de estado, no reemplaza los documentos históricos en `docs/reviews/**` y `docs/tasks/**`.

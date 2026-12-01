@@ -1,122 +1,93 @@
 # CCLTPG — Plataforma de Gestión del Centro Cultural Lucy Tejada
 
-*Archivo: `README.md` — Versión 1.0*
+## 1. Resumen ejecutivo
+
+CCLTPG es una plataforma web integrada (monolito modular NestJS) que centraliza registro de estudiantes, inscripción en programas formativos, control de asistencia, evaluación cualitativa, generación de reportes y visualización de métricas mediante dashboards interactivos. Sustituye la dependencia de la plataforma externa de la Alcaldía de Pereira y de registros manuales. En ejecución desde 2026-11-27 (commit `587066d`), en la rama `main`, árbol limpio. No existe despliegue a producción ni tag de release; `infra/deploy` es un placeholder.
+
+## 2. Arquitectura y stack
+
+| Capa | Tecnologías |
+|---|---|
+| **Runtime** | Node.js 22.19+, pnpm 9.15.4 |
+| **Backend** | NestJS 12, TypeScript estricto, ESM |
+| **Frontend** | React 19 + Vite + TypeScript + MUI (v5) |
+| **Base de datos** | PostgreSQL 16 (Kysely para acceso y migraciones reversibles) |
+| **Mensajería** | Redis 7 + BullMQ (trabajos en segundo plano) |
+| **Observabilidad** | Pino (logs), OpenTelemetry opcional, Prometheus (métricas) |
+| **Infra dev** | Docker Compose (Postgres 16, Redis 7, MinIO) — no ejecutado en máquina de desarrollo; integrado con PostgreSQL embebido |
+
+## 3. Contextos (esquemas)
+
+- `public` — núcleo compartido (identidad, auditoría, archivos, notificaciones, exportaciones, analítica).
+- `academic` — negocio académico (programas, grupos, estudiantes, matrícula, asistencia, evaluación).
+- `emisora` — módulo Emisora R.A.C. (RF-01…RF-12, E0–E5), esquema propio con 43 tablas y 4 migraciones.
+
+## 4. Rutas API (prefijo `/api/v1`)
+
+- 101 paths, 118 operaciones, 4 rutas públicas (`public-routes.json`).
+- Endpoints clave: `POST /api/v1/auth/login`, `POST /api/v1/auth/password`, `GET /api/v1/health/live`, `GET /api/v1/health/ready`, `GET /api/v1/metrics`, `GET /api/v1/audit/events`, subrutas `/emisora/*`.
+
+## 5. Autenticación y RBAC
+
+- Login JWT HS256 kid, 900 s expiry, MFA TOTP 6 dígitos, 10 códigos recuperación uno solo uso.
+- Refresh rotativo 7 días absolutos, revocación al reutilizar.
+- Logout revoca familia de tokens, borra cookies `__Host-`, `Secure`, `SameSite=Strict`, `Path=/`.
+- Matriz de permisos: gramática `contexto:recurso:acción`, 285 permisos (37 base + 31×8 Emisora), 16 perfiles (3 base + 13 Emisora). Denegación por defecto: `manage` implica `read`/`read_own`; `read` implica `read_own`; `update` implica `update_own`.
+
+## 6. Migraciones
+
+- Tres esquemas: `public` (0001–0009), `academic` (0007–0010), `emisora` (0001–0004).
+- Cada migración implementa `up`/`down`; solo rol `ccltpg_migrator` puede ejecutar DDL; validación `up → down → up` sobre base vacía antes de considerar entregada.
+
+## 7. Datos
+
+- Tablas: 66 totales (14 en `public`, 9 en `academic`, 43 en `emisora`).
+- Claves primarias UUIDv7 generadas en aplicación.
+- Integridad: FK con `ON DELETE RESTRICT` salvo indicación contraria.
+- Sensibles cifradas a nivel de app (email, dirección, teléfono, nombre): AES-256-GCM + HMAC-SHA256 índice ciego.
+
+## 8. Contratos
+
+- OpenAPI code-first en `packages/contracts/openapi.json` (101 paths, 118 operaciones, 101 eventos, 4 rutas públicas).
+- Eventos: `packages/contracts/events.json` (101 eventos).
+- Public routes: `public-routes.json` (4).
+
+## 9. Pruebas y CI
+
+- Unidades API: 41 specs; integración: 9; arquitectura: 1; web: 15 arch/files; E2E: 8 specs.
+- Jobs CI: quality, contracts, integration, e2e, security (5 jobs).
+- Lado de rendimiento: k6 manual `k6/emisora-programacion.js` (RNF-06) — 200 VUs, 17 960 peticiones, p95 9,82 ms, 0% fallidos, 0 errores 5xx, 53 880/53 880 checks. Umbrales cumplidos.
+
+## 10. Seguridad
+
+- Argon2id (m=19456 KiB, t=2, p=1) para hash passwords.
+- JWT 900 s, refresh rotativo 7 d, CSRF, CSP restrictiva, HSTS, Helmet.
+- Permissions-Policy sin cámara, micrófono, geolocalización, pago, USB.
+- TLS 1.2+ forzado, HSTS.
+- CORS lista exacta; respuesta 403 si no autorizado.
+- BODY_LIMIT 1 MB; 413 si excede.
+- Secrets en gestor (gitleaks), rotación con `kid`, acepta dos claves durante transición.
+
+## 11. Despliegue
+
+- Placeholder; no hay producción ni tag. `infra/deploy` define servicios (Postgres 5432, Redis 6379, MinIO 9000/9001).
+- No se ha ejecutado Compose en máquina de desarrollo; se verificó con PostgreSQL 16 embebido.
+
+## 15. Entorno de desarrollo
+
+- `pnpm install --frozen-lockfile`
+- `pnpm dev` (API + SPA en localhost).
+- Copiar `.env.example` → `.env` con `DATABASE_URL`, `DATABASE_MIGRATOR_URL`, `REDIS_URL`, `CORS_ORIGINS`, etc.
+
+## 16. Próximos pasos (next moves)
+
+1. Actualizar `docs/vision-alcance.md` (estado actual).
+2. Actualizar `docs/requirements/seguridad.md` (estado).
+3. Reescribir `readme.md` completo (hacemos ahora).
+4. Completar `docs/runbook/emisora.md` (ya existente), `packages/config/README.md` (existe), READMEs de migraciones (existen).
+5. Corregir inconsistencias de numeración en documentos reescritos.
+6. Validar: `git diff --check`, `pnpm contracts:validate`, `pnpm contracts:lint`, link checks.
 
 ---
 
-## Descripción
-
-**CCLTPG** es la plataforma web de gestión académica y administrativa del **Centro Cultural Lucy Tejada**, institución cultural adscrita a la Alcaldía de Pereira, Colombia. Centraliza el registro de estudiantes, la inscripción en programas formativos, el control de asistencia, la evaluación cualitativa, la generación de reportes y la visualización de métricas mediante dashboards interactivos, sustituyendo la dependencia de la plataforma externa de la Alcaldía y de los registros manuales.
-
-El proyecto se ejecuta en tres releases: **1.0** (autenticación, gestión de estudiantes, inscripción, consulta académica y asistencia), **2.0** (reportes, dashboards y notificaciones) y **3.0** (accesibilidad, responsividad y compatibilidad extendida).
-
-## Documentación del proyecto
-
-La documentación se organiza en tres documentos complementarios:
-
-| Documento | Ruta | Propósito |
-| --- | --- | --- |
-| README | `README.md` | Introducción general al proyecto, estado, equipo y guía de inicio |
-| Visión y Alcance | `docs/vision-alcance.md` | Justificación del proyecto: problema de negocio, objetivos, características, alcance por releases, involucrados y entorno de operación |
-| Diseño Arquitectónico | `docs/diseno-arquitectonico.md` | Planificación estructurada del desarrollo: estilo arquitectónico, decisiones tecnológicas, modelo de datos, permisos, contratos, requisitos no funcionales, pruebas y plan de iteraciones con compuertas de revisión |
-
-Documentación de apoyo generada durante el proyecto:
-
-- `docs/requirements/` — catálogo de requisitos con criterios de aceptación.
-- `docs/adr/` — registros de decisión arquitectónica.
-- `docs/tasks/` — registro de tareas por iteración.
-- `docs/contratos/` — propuestas y contratos (gramática de permisos, catálogo, OpenAPI), con estado de aprobación.
-- `docs/open-questions.md` y `docs/assumptions.md` — preguntas abiertas y supuestos registrados.
-- `docs/reviews/` — paquetes de revisión entregados en cada compuerta.
-
-## Estado del proyecto
-
-| Fase | Estado |
-| --- | --- |
-| Documento de Visión y Alcance | Aprobado (v1.0) |
-| Documento de Diseño Arquitectónico | Aprobado (v1.0) |
-| Iteración 0 — Cierre de especificación | En revisión de Compuerta 0 (Rol B entregó paquete completo; Rol A y Rol C deben aplicar cambios bloqueantes y el equipo ratificar R-018…R-031) |
-| Iteración 1 — Esqueleto caminante | Planificado; bloqueado por el acta de C0. Plan en `docs/tasks/rol-b/rol-b-it1-plan.md` |
-| Release 1.0 | Planificado |
-| Release 2.0 | Planificado |
-| Release 3.0 | Planificado |
-
-## Equipo
-
-| Rol | Integrante |
-| --- | --- |
-| Desarrollo | Kevin E. Cardona |
-| Desarrollo | David J. T. Osorio |
-| Desarrollo | Esteban G. Jiménez |
-
-## Arquitectura en breve
-
-Monolito modular con contextos delimitados (Académico, Identidad y Acceso, Auditoría, Archivos, Notificaciones, Exportaciones, Analítica) sobre **TypeScript**:
-
-- **Backend:** NestJS, PostgreSQL 16, Kysely para acceso a datos y migraciones reversibles, Redis y BullMQ para trabajos en segundo plano.
-- **Frontend:** React + Vite + TypeScript, MUI, cliente de API generado desde OpenAPI.
-- **Calidad:** Vitest, Supertest, Testcontainers, Playwright, k6 y verificación de accesibilidad con `axe`.
-- **Operación:** Docker, GitHub Actions, observabilidad con OpenTelemetry y métricas Prometheus.
-
-Los detalles, las justificaciones y las reglas de dependencia están en el Documento de Diseño Arquitectónico.
-
-## Estructura del repositorio
-
-```
-/
-  apps/
-    api/            # Backend NestJS
-    web/            # SPA React
-  packages/
-    contracts/      # Tipos y esquemas generados desde OpenAPI
-    config/         # Configuración común de lint, TypeScript y pruebas
-  infra/
-    compose/        # Docker Compose de desarrollo
-    deploy/         # Despliegue y runbooks
-  docs/
-    requirements/   # Catálogo de requisitos
-    adr/            # Decisiones arquitectónicas
-    tasks/          # Registro de tareas
-    contratos/      # Propuestas y contratos (permisos, OpenAPI)
-    reviews/        # Paquetes de revisión por compuerta
-```
-
-> Nota: los paquetes de revisión por compuerta se mantienen en `docs/reviews/` para centralizar la documentación del proyecto.
-
-## Puesta en marcha (desarrollo)
-
-Requisitos: Node.js LTS, pnpm, Docker y Docker Compose.
-
-1. Clonar el repositorio.
-2. Copiar el archivo de variables de entorno de ejemplo y completar los valores locales.
-3. Ejecutar el comando único de arranque definido en el repositorio, que levanta PostgreSQL, Redis, el almacén de objetos, aplica migraciones, carga datos semilla e inicia la API y la SPA.
-4. Verificar el estado del sistema mediante el endpoint de salud de la API y la página de salud de la SPA.
-
-El comando exacto y los detalles del entorno se documentan en `infra/compose/` y en el Documento de Diseño Arquitectónico (capítulo 16).
-
-## Flujo de trabajo
-
-- El desarrollo se organiza en **iteraciones** con entregables acotados y **compuertas de revisión** obligatorias.
-- Cada iteración se desarrolla en una rama `iter/N-nombre` y se integra a `main` solo tras la aprobación humana de su compuerta.
-- Cada compuerta produce un **paquete de revisión** con alcance entregado, decisiones, supuestos, preguntas abiertas, informe de pruebas, guion de demostración, diferencias de esquema y API, deuda técnica y autoevaluación de calidad.
-- Los artefactos congelados en una compuerta solo se modifican mediante una solicitud de cambio aprobada.
-- La planificación completa, los criterios de terminado y la lista de verificación de calidad están en el Documento de Diseño Arquitectónico.
-
-## Cómo contribuir
-
-- Respetar las convenciones de nombres, el formato de errores y el versionado de API descritos en el Documento de Diseño Arquitectónico.
-- Toda regla de negocio implementada debe estar trazada a un requisito del catálogo o a un supuesto registrado.
-- No se aceptan funcionalidades fuera del alcance aprobado: las propuestas se registran y se evalúan por separado.
-- No se desactivan pruebas, no se relajan reglas de lint ni se debilita la seguridad para hacer pasar un cambio.
-- No se incorpora lógica de pagos, contabilidad, nómina ni inventario.
-
-## Limitaciones conocidas
-
-- Plataforma exclusivamente web; no contempla aplicaciones nativas para Android o iOS.
-- Sin integración automática con la plataforma de la Alcaldía de Pereira.
-- Los objetivos de disponibilidad, respaldo y recuperación dependen de la infraestructura y los servicios de alojamiento disponibles para el centro.
-- El sistema no reemplaza las decisiones académicas o administrativas del personal del centro.
-
-## Contacto
-
-Líder de proyecto y equipo de desarrollo: ver sección **Equipo**. Para consultas institucionales, dirigirse a la dirección del Centro Cultural Lucy Tejada.
+*Documentación integrada — vista completa del sistema desde diseño, desarrollo, backend y frontend.*

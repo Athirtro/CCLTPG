@@ -29,6 +29,8 @@ Reglas:
 | [ADR-0002](ADR-0002-sesion-tokens-revocacion.md) | Sesión con access token corto, refresh rotativo y revocación | Aceptada por Rol B; pendiente ratificación C0 | JWT 15 min + denylist, refresh opaco 7 días, CSRF, logout | C2 |
 | [ADR-0003](ADR-0003-cifrado-columnas-sensibles.md) | Cifrado de columnas sensibles e índice ciego | Aceptada por Rol B; pendiente ratificación C0 | AES-256-GCM, HMAC-SHA256, `email` en claro con excepción | C2 (identidad), C4 (académico), C8 (privacidad) |
 | [ADR-0004](ADR-0004-auditoria-inmutable.md) | Auditoría de solo inserción, transaccional y minimizada | Aceptada por Rol B; pendiente ratificación C0 | Privilegios + disparador, misma transacción, compensación, sin hash chain | C0 (modelo), C2 (pruebas), C8 (retención/sellado) |
+| [ADR-0005](ADR-0005-emisora-contexto-delimitado.md) | Contexto delimitado del módulo Emisora R.A.C. | Aceptada por Rol B; pendiente ratificación (E0) | Contexto propio con esquema `emisora`, puertos internos, sin importar otros contextos | E0 |
+| [ADR-0006](ADR-0006-emisora-decisiones-y-supuestos.md) | Decisiones y supuestos del módulo Emisora R.A.C. | Aprobada en revisión independiente (E0) | EM-D-01…EM-D-03, EM-PA, RNF-01…RNF-06 | E0 |
 
 ## 3. Decisiones de Rol B (C0)
 

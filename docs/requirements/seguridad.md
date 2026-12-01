@@ -1,6 +1,6 @@
 # Requisitos de seguridad — CAR-07 y CAR-12
 
-- **Estado:** Propuesta para **Compuerta 0**. Define los criterios de aceptación verificables de los requisitos CAR-07 (seguridad) y CAR-12 (auditoría) del Release 1.0.
+- **Estado:** En revisión — ver `docs/estado-actual.md` (compuerta C0 pendiente de ratificación, D110…D119 pendientes).
 - **Fecha:** 2026-11-16
 - **Responsable:** Rol B (seguridad, identidad y operación)
 - **Fuentes:** `docs/vision-alcance.md` (CAR-07, CAR-12); diseño caps. 8, 11, 12, 13, 14, 17 y 18; `docs/contratos/auth-v1.md` §11 (AC-B-01…AC-B-16); `docs/contratos/matriz-autorizacion-v1.md`; `docs/contratos/modelo-auditoria-v1.md`; `docs/contratos/controles-seguridad-v1.md` (C-01…C-46); ADR-0001…ADR-0004.

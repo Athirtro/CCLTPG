@@ -7,35 +7,35 @@
 
 ## 1. Requisitos funcionales
 
-Las rutas están bajo el prefijo `/api/v1`. Los archivos de aplicación se indican
-respecto a la raíz del repositorio.
+Las rutas están bajo el prefijo `/api/v1`. Los archivos de aplicación se indican respecto a la raíz del repositorio.
 
 | RF | Operaciones / contrato | Código | Prueba |
 | --- | --- | --- | --- |
 | RF-01.1…01.3 — programación diaria, franjas, verificación contra rejilla | `POST/GET /emisora/programacion-diaria`, `POST /emisora/programacion-diaria/{id}/transitions`, `GET /emisora/rejilla-anual`, `PATCH /emisora/rejilla-anual/{id}/transitions` | `apps/api/src/modules/emisora/application/programacion.service.ts`; `domain/emisora-rules.ts` (`haySolape`, `verificarContraRejilla`); `api/programacion.controller.ts` | `domain/emisora-rules.spec.ts` (solapes y desviaciones); `e2e/emisora.spec.ts` (recorrido E2) |
 | RF-02.1…02.4 — sesión de grabación, asistencia, audio | `POST /emisora/grabaciones`, `POST /emisora/grabaciones/{id}/transitions`, `PUT /emisora/grabaciones/{id}/asistencia-cabina`, `POST /emisora/audios` | `apps/api/src/modules/emisora/application/grabacion.service.ts`; `api/grabaciones.controller.ts`; `modules/files/domain/file-policy-emisora.ts` | `apps/api/src/modules/emisora/domain/emisora-rules.spec.ts`; `apps/web/src/extensions/emisora/emisora.test.tsx` (recorrido E2); `e2e/emisora.spec.ts` (E2) |
-| RF-03.1 — convocatoria anual | `POST/GET /emisora/convocatorias` | `apps/api/src/modules/emisora/application/convocatoria.service.ts`; `api/convocatorias.controller.ts` | `apps/api/test/integration/emisora-migrations.spec.ts` (plazo de 21 días); `e2e/emisora.spec.ts` (E2) |
+| RF-03.1 — convocatoria anual | `POST/GET /emisora/convocatorias` | `apps/api/src/modules/emisora/application/convocatoria.service.ts`; `api/convocatorias.controller.ts` | `apps/api/test/integration/emisora-migrator.spec.ts` (plazo de 21 días); `e2e/emisora.spec.ts` (E2) |
 | RF-03.2 — proyectos y realizadores | `POST /emisora/proyectos`, `PATCH /emisora/realizadores/{id}` | `application/convocatoria.service.ts`; `infrastructure/identity-ownership-policy.ts` | `infrastructure/identity-ownership-policy.spec.ts`; `e2e/emisora.spec.ts` (E2) |
-| RF-03.3 — comité y rejilla anual | `POST /emisora/comites`, `PATCH /emisora/rejilla-anual/{id}/transitions` | `application/convocatoria.service.ts`; `domain/emisora-states.ts` | `e2e/emisora.spec.ts` (E2); `apps/api/test/integration/emisora-transitions.spec.ts` (CAS) |
+| RF-03.3 — comité y rejilla anual | `POST /emisora/comites`, `PATCH /emisora/rejilla-anual/{id}/transitions` | `application/convocatoria.service.ts`; `domain/emisora-states.ts` | `infrastructure/identity-ownership-policy.spec.ts`; `e2e/emisora.spec.ts` (E2); `apps/api/test/integration/emisora-transitions.spec.ts` (CAS) |
 | RF-03.4 — notificación al realizador | `PATCH /emisora/realizadores/{id}` | `application/convocatoria.service.ts`; `infrastructure/identity-ownership-policy.ts` | `convocatoria.service.spec.ts` (destinatario de identidad y omisión sin cuenta) |
 | RF-03.5 — informe de realizador en oct/nov | `POST /emisora/informes` | `domain/emisora-rules.ts` (`esVentanaInforme`); `application/convocatoria.service.ts` | `domain/emisora-rules.spec.ts`; `convocatoria.service.spec.ts` (fuera de ventana) |
 | RF-03.6 — incentivos | `PATCH /emisora/incentivos/{id}` | `application/convocatoria.service.ts`; `domain/emisora-states.ts` | `convocatoria.service.spec.ts` (sin auditoría si el estado de origen ya no sirve); `e2e/emisora.spec.ts` (E3) |
 | RF-03.7 — resolución PDF de incentivos | `POST /emisora/resoluciones`, `GET /emisora/resoluciones/{id}/pdf` | `application/operacion.service.ts`; `integration/emisora-report-exporter.ts` (plantilla `emisora-resolucion-incentivos`) | `operacion.service.spec.ts` (plantilla, idempotencia, replay y periodo inválido); `e2e/emisora.spec.ts` (E3) |
 | RF-04.1…04.3 — patrocinios y orden de emisión | `POST /emisora/patrocinios`, `PATCH /emisora/patrocinios/{id}/transitions`, `POST /emisora/ordenes-emision`, `PATCH /emisora/ordenes-emision/{id}/transitions` | `application/operacion.service.ts`; `domain/emisora-states.ts` | `operacion.service.spec.ts` (contrato PDF limpio y transición terminal); `e2e/emisora.spec.ts` (E3) |
-| RF-05.1…05.3 — promos y publicación | `POST /emisora/promos`, `PATCH /emisora/promos/{id}/transitions`, `POST /emisora/publicaciones`, `PATCH /emisora/publicaciones/{id}/transitions` | `application/operacion.service.ts`; `integration/emisora-report-exporter.ts` | `operacion.service.spec.ts` (audio limpio, MIME y referencia); `e2e/emisora.spec.ts` (E3) |
-| RF-06.1…06.6 — transmisiones, salidas, mifi y viáticos | `POST /emisora/transmisiones`, `PATCH /emisora/transmisiones/{id}/transitions`, `POST /emisora/salidas-equipo`, `POST /emisora/reportes-desplazamiento`, `POST /emisora/prestamos-mifi`, `PATCH /emisora/prestamos-mifi/{id}/transitions`, `POST /emisora/viaticos` | `application/operacion.service.ts`; `domain/emisora-rules.ts`; `emisora-states.ts` (`canTransicionarE3`) | `operacion.service.spec.ts` (antelación de dos días en Bogotá, salida+reporte, viáticos dentro/fuera de ciudad); `apps/api/test/integration/emisora-transitions.spec.ts`; `e2e/emisora.spec.ts` (E3) |
+| RF-05.1…05.3 — promos y publicación | `POST /emisora/promos`, `PATCH /emisora/promos/{id}/transitions`, `POST /emisora/publicaciones`, `PATCH /emisora/publicaciones/{id}/transitions` | `application/operacion.service.ts`; `integration/emisora-report-exporter.ts` | `operacion.service.spec.ts` (audio limpio y MIME y referencia); `e2e/emisora.spec.ts` (E3) |
+| RF-06.1…06.6 — transmisiones, salidas, mifi y viáticos | `POST /emisora/transmisiones`, `PATCH /emisora/transmisiones/{id}/transitions`, `POST /emisora/salidas-equipo`, `POST /emisora/reportes-desplazamiento`, `POST /emisora/prestamos-mifi`, `PATCH /emisora/prestamos-mifi/{id}/transitions`, `POST /emisora/viaticos` | `application/operacion.service.ts`; `domain/emisora-rules.ts`; `emisora-states.ts` (`canTransicionarE3`) | `operacion.service.spec.ts` (antelación de dos días en Bogotá, salida+reporte, viáticos); `apps/api/test/integration/emisora-transitions.spec.ts`; `e2e/emisora.spec.ts` (E3) |
 | RF-07.1…07.3 — turnos, lecturas y bitácora de sede | `POST /emisora/turnos`, `PATCH /emisora/turnos/{id}/transitions`, `POST/GET /emisora/lecturas`, `POST /emisora/bitacoras` | `application/gestion.service.ts`; `domain/emisora-states.ts` (`canTransicionarE4`) | `gestion.service.spec.ts` (clave, replay, unicidad y actor); `apps/api/test/integration/emisora-e4.spec.ts` (23505 y CAS); `e2e/emisora.spec.ts` (E4) |
 | RF-08.1…08.3 — obras, reporte y pagos de derechos | `POST/GET /emisora/obras`, `POST /emisora/reportes-obras`, `POST /emisora/pagos-derechos` | `application/gestion.service.ts`; `integration/emisora-report-exporter.ts` (`emisora-reporte-obras`) | `gestion.service.spec.ts` (PDF limpio y EXPORT con clave propia); `e2e/emisora.spec.ts` (E4) |
 | RF-09.1…09.4 — tecnología e inversión | `POST /emisora/equipos`, `PATCH /emisora/equipos/{id}/estado`, `POST /emisora/actualizaciones-tecnologicas`, `PATCH /emisora/actualizaciones-tecnologicas/{id}/transitions`, `POST /emisora/proyecciones`, `PATCH /emisora/proyecciones/{id}/transitions`, `POST /emisora/inversiones`, `PATCH /emisora/inversiones/{id}/transitions`, `POST /emisora/versiones-software`, `POST /emisora/asignaciones-equipo` | `application/gestion.service.ts`; `infrastructure/persistence/kysely-emisora.repository.ts` | `gestion.service.spec.ts` (serie única, contrato de inversión y eventos); `emisora-e4.spec.ts` (proyección anual duplicada); `e2e/emisora.spec.ts` (E4) |
 | RF-10.1…10.2 — actividad cultural y permiso de gobierno | `POST/GET /emisora/actividades`, `POST /emisora/permisos-salida` | `application/gestion.service.ts`; `integration/emisora-report-exporter.ts` (`emisora-oficio-salida`) | `gestion.service.spec.ts` (plantilla y `estado: 'emitido'`); `emisora-e4.spec.ts` (estado persistido en BD); `e2e/emisora.spec.ts` (E4) |
 | RF-11.1…11.2 — archivo de emisora y planilla | `POST /emisora/archivos-emisora`, `POST /emisora/planillas-emision` | `application/gestion.service.ts`; `shared/integration/file-directory.port.ts`; `integration/emisora-report-exporter.ts` (`emisora-planilla-emision`) | `gestion.service.spec.ts` (archivo inexistente/sucio, audio limpio, `planilla.registrada`); `emisora-e4.spec.ts` (planilla `registrada` y unicidad); `e2e/emisora.spec.ts` (E4) |
 | RF-12.1…12.2 — trámites externos y soportes | `POST/GET /emisora/tramites`, `POST /emisora/tramites/{id}/soportes`, `PATCH /emisora/tramites/{id}/transitions` | `application/gestion.service.ts`; `domain/emisora-states.ts` | `gestion.service.spec.ts` (radicado, soporte PDF y sentido único); `e2e/emisora.spec.ts` (E4) |
+| RNF-01…RNF-06 | Guard, catálogo, puertos, auditoría, adjuntos, redacción, disponibilidad, 200 VUs p95 9,82 ms | Permisos `emisora:*` | Eventos del catálogo emisora (§6.1) y reglas de redacción | Todas |
 
 ## 2. Requisitos no funcionales
 
-La correspondencia RNF-01…RNF-06 sigue la fila agregada de ADR-0006 §3
-("guard, catálogo, puertos, auditoría, adjuntos, redacción, disponibilidad") y
-la §4.3 del plan para privacidad.
+La correspondencia RNF-01…RNF-06 sigue la fila agregada de ADR-0006 §3 ("guard, catálogo, puertos, auditoría, adjuntos, redacción, disponibilidad") y la §4.3 del plan para privacidad.
+
+## 2. Requisitos no funcionales
 
 | RNF | Requisito | Código / contrato | Prueba / evidencia | Estado |
 | --- | --- | --- | --- | --- |
@@ -55,7 +55,7 @@ la §4.3 del plan para privacidad.
 | E2 | RF-01…RF-03.6: convocatoria, rejilla, programación, grabación y audio | `39f7f61` / fijas | E2E recorrido E2 |
 | E3 | RF-03.7…RF-06: resolución, patrocinios, promos, transmisiones, mifi y viáticos | `0779564` / `7a2d2df` | E2E recorrido E3 |
 | E4 | RF-07…RF-12: sede, derechos, tecnología, archivo y trámites | `0df53f8` / `1b5116c` | +28 operaciones; 0 eliminadas/modificadas; revisión APROBADA |
-| E5 | CI E2E verificado, compuerta k6 ejecutada, runbook, trazabilidad y cierre de EM-PA | Este slice | Regresión completa + revisión independiente final; compuerta k6 de RNF-06 superada |
+| E5 | CI E2E verificado, compuerta k6 ejecutada, runbook, trazabilidad RF→código→prueba, cierre de EM-PA | Este slice | Regresión completa + revisión independiente final; compuerta k6 de RNF-06 superada |
 
 ## 4. Estado de aceptación
 

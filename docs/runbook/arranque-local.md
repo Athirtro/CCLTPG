@@ -73,7 +73,7 @@ pnpm migrate:status
 pnpm migrate:up
 ```
 
-En C1 no hay tablas de negocio: el comando deja el mecanismo, los historiales y los esquemas listos. El detalle está en [migraciones](migraciones.md).
+El migrador aplica las migraciones pendientes en `public`, `academic` y `emisora` (historial y candado por esquema). El detalle está en [migraciones](migraciones.md).
 
 ## 6. Arrancar API y SPA
 

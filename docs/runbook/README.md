@@ -1,6 +1,6 @@
 # Runbooks de operación — CCLTPG
 
-- **Ámbito:** Iteraciones 1 a 3 (esqueleto caminante; identidad, RBAC y auditoría; archivos, notificaciones y exportaciones). Los procedimientos de academia se amplían en C4 y la compuerta manual de carga de la Emisora R.A.C. en E5.
+- **Ámbito:** 13 procedimientos de operación, diagnóstico y seguridad para el estado actual del sistema (backend, frontend, Emisora R.A.C.). Los procedimientos de academia se amplían en C4 y la compuerta manual de carga de la Emisora R.A.C. en E5.
 - **Responsable:** Rol B — seguridad, identidad y operación.
 - **Regla:** ningún procedimiento de este directorio sustituye una decisión de equipo. Las decisiones pendientes se registran en `docs/tasks/rol-b/rol-b-it3-registro.md`.
 

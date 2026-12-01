@@ -1,10 +1,6 @@
 # apps/api — Backend (CCLTPG)
 
-**Estado:** esqueleto caminante de la Iteración 1 (RB1-01…RB1-14). Sin módulos de negocio ni autenticación: eso corresponde a C2.
-
-## Propósito
-
-Backend NestJS (TypeScript estricto, ESM) del monolito modular CCLTPG. Alojará los contextos identity, audit, files, notifications, exports y analytics (esquema `public`) y academic (esquema `academic`).
+Backend NestJS (TypeScript estricto, ESM) del monolito modular CCLTPG. Aloja los contextos `academic`, `analytics`, `audit`, `emisora`, `exports`, `files`, `identity` y `notifications` (esquema `public`), más `health` y `metrics`.
 
 ## Requisitos
 
@@ -30,8 +26,10 @@ Migraciones (requieren `DATABASE_MIGRATOR_URL`):
 
 ```bash
 pnpm --filter @ccltpg/api migrate:status
-pnpm --filter @ccltpg/api migrate:up [public|academic|all]
-pnpm --filter @ccltpg/api migrate:down public|academic
+pnpm --filter @ccltpg/api migrate:up [public|academic|emisora|all]
+pnpm --filter @ccltpg/api migrate:down public|academic|emisora
+pnpm --filter @ccltpg/api db:seed          # tsx src/database/seeds/run.ts
+pnpm --filter @ccltpg/api openapi:generate # regenera packages/contracts/openapi.json y events.json
 ```
 
 ## Endpoints
@@ -42,20 +40,7 @@ pnpm --filter @ccltpg/api migrate:down public|academic
 | GET | `/api/v1/health/ready` | Readiness: PostgreSQL y Redis; 503 en Problem Details si fallan |
 | GET | `/metrics` | Métricas Prometheus; fuera de `/api/v1`, excluido del contrato y restringido por red/mTLS en producción |
 
-Todas las respuestas de error usan Problem Details (`application/problem+json`) con `code`, `instance` y `requestId`.
-
-### Contrato
-
-El contrato es **code-first** (D28 aplicado como A, pendiente de ratificación):
-
-1. Los controladores y DTOs de `@nestjs/swagger` son la fuente.
-2. `@ApiContract(...)` añade `x-access`, `x-permission`, `x-scope`, `x-audit-event` y `x-error-codes`.
-3. `pnpm contracts:generate` escribe `packages/contracts/openapi.json` y `events.json` ya formateados.
-4. `pnpm contracts:validate` comprueba R-028/R-031 y la allowlist `packages/contracts/public-routes.json`.
-5. `pnpm contracts:lint` aplica las reglas Spectral.
-6. CI regenera y falla si el artefacto comiteado difiere del código.
-
-Toda ruta pública nueva debe revisarse y añadirse explícitamente a `packages/contracts/public-routes.json`; el validador falla si el OpenAPI y la allowlist divergen (C-14).
+Contrato completo: `packages/contracts/openapi.json` (101 paths, 118 operaciones, 101 eventos, 4 rutas públicas). Ver `packages/contracts/README.md`.
 
 ## Seguridad HTTP
 
@@ -74,16 +59,20 @@ Toda ruta pública nueva debe revisarse y añadirse explícitamente a `packages/
 - **Logs:** Pino estructurado con `requestId` (UUIDv7), `traceId`/`spanId` cuando OTel está activo y redacción de tokens y PII (email, documento, teléfono, dirección, nombres).
 - **Métricas:** `prom-client` en `/metrics` con `ccltpg_http_requests_total`, `ccltpg_http_request_duration_seconds` y métricas por defecto de Node con prefijo `ccltpg_`.
 - **Trazas:** OpenTelemetry opcional. Se activan con `OTEL_ENABLED=true`; instrumentan HTTP, Express, PostgreSQL y Redis y exportan por OTLP/HTTP.
-- Las rutas de salud se excluyen del log automático para no generar ruido.
 
 ## Estructura
 
 ```text
 src/
   main.ts                         # arranque, métricas y escucha
-  app.module.ts
+  app.module.ts                   # registra contextos (incluye EmisoraModule)
   bootstrap/configure-app.ts      # Helmet, CORS, límites, prefijo y filtros
   database/                       # Kysely + Redis y migrador por esquema
+    migrations/
+      public/                     # 0001–0009 (14 tablas)
+      academic/                   # 0007–0010 (9 tablas)
+      emisora/                    # 0001–0004 (43 tablas)
+    seeds/                        # identity.seed.ts, emisora.seed.ts, run.ts
   health/                         # liveness, readiness y DTOs del contrato
   metrics/                        # endpoint Prometheus (fuera de /api/v1)
   openapi/                        # construcción y generación del contrato
@@ -94,6 +83,15 @@ src/
     http/                         # requestId tipado
     observability/                # pino, métricas, trazas e instrumentación
     openapi/                      # decorador ApiContract (x-* de R-028)
+  modules/
+    academic/                     # programas, grupos, estudiantes, matrícula, asistencia, evaluación
+    analytics/                    # KPIs, dashboards
+    audit/                        # auditoría inmutable
+    emisora/                      # RF-01…RF-12, RNF-01…RNF-06 (E0–E5)
+    exports/                      # reportes PDF/XLSX/CSV
+    files/                        # archivos, cuarentena
+    identity/                     # autenticación, MFA, RBAC
+    notifications/                # notificaciones y plantillas
 ```
 
 ## Variables de entorno
@@ -138,4 +136,4 @@ La API valida el entorno con zod y falla al arrancar si una variable obligatoria
 - `docs/contratos/` (propuestas pendientes de ratificación de C0)
 - `docs/diccionario-datos.md`
 - `docs/runbook/` (arranque, migraciones, operación, secretos e incidentes)
-- `docs/reviews/c1/rol-b.md`
+- `docs/reviews/` y `docs/tasks/` (histórico)
